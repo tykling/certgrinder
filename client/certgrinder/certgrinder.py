@@ -28,6 +28,7 @@ import cryptography.x509
 import dns.resolver
 import yaml
 from cryptography.hazmat import primitives
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.backends import default_backend
 from pid import PidFile  # type: ignore[import-not-found]
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -237,7 +238,7 @@ class Certgrinder:
             keypair_bytes = f.read()
 
         # parse and return keypair
-        return primitives.serialization.load_pem_private_key(keypair_bytes, password=None, backend=default_backend())  # type: ignore[no-any-return]
+        return serialization.load_pem_private_key(keypair_bytes, password=None, backend=default_backend())  # type: ignore[no-any-return]
 
     @staticmethod
     def generate_private_key(
@@ -292,11 +293,11 @@ class Certgrinder:
             TypeError: For unsupported keytypes
         """
         if isinstance(keypair, primitives.asymmetric.rsa.RSAPrivateKey):
-            keyformat = primitives.serialization.PrivateFormat.TraditionalOpenSSL
+            keyformat = serialization.PrivateFormat.TraditionalOpenSSL
         elif isinstance(
             keypair, primitives.asymmetric.ed25519.Ed25519PrivateKey | primitives.asymmetric.ec.EllipticCurvePrivateKey
         ):
-            keyformat = primitives.serialization.PrivateFormat.PKCS8
+            keyformat = serialization.PrivateFormat.PKCS8
         else:
             msg = f"Unsupported keytype: {type(keypair)}"
             raise TypeError(msg)
@@ -304,9 +305,9 @@ class Certgrinder:
         with path.open("wb") as f:
             f.write(
                 keypair.private_bytes(  # type: ignore[union-attr]
-                    encoding=primitives.serialization.Encoding.PEM,
+                    encoding=serialization.Encoding.PEM,
                     format=keyformat,
-                    encryption_algorithm=primitives.serialization.NoEncryption(),
+                    encryption_algorithm=serialization.NoEncryption(),
                 )
             )
         path.chmod(0o640)
@@ -326,8 +327,8 @@ class Certgrinder:
             The bytes representing the DER formatted public key
         """
         derbytes: bytes = keypair.public_key().public_bytes(
-            encoding=primitives.serialization.Encoding.DER,
-            format=primitives.serialization.PublicFormat.SubjectPublicKeyInfo,
+            encoding=serialization.Encoding.DER,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
         )
         return derbytes
 
@@ -397,7 +398,7 @@ class Certgrinder:
             None
         """
         with path.open("wb") as f:
-            f.write(csr.public_bytes(primitives.serialization.Encoding.PEM))
+            f.write(csr.public_bytes(serialization.Encoding.PEM))
         path.chmod(0o644)
 
     # CERTIFICATE METHODS
@@ -490,12 +491,12 @@ class Certgrinder:
         """
         return bool(
             public_key.public_bytes(
-                encoding=primitives.serialization.Encoding.PEM,
-                format=primitives.serialization.PublicFormat.SubjectPublicKeyInfo,
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PublicFormat.SubjectPublicKeyInfo,
             )
             == certificate.public_key().public_bytes(
-                encoding=primitives.serialization.Encoding.PEM,
-                format=primitives.serialization.PublicFormat.SubjectPublicKeyInfo,
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PublicFormat.SubjectPublicKeyInfo,
             )
         )
 
@@ -605,10 +606,10 @@ class Certgrinder:
             None
         """
         with path.open("wb") as f:
-            f.write(certificate.public_bytes(primitives.serialization.Encoding.PEM))
+            f.write(certificate.public_bytes(serialization.Encoding.PEM))
             if issuers:
                 for issuer in issuers:
-                    f.write(issuer.public_bytes(primitives.serialization.Encoding.PEM))
+                    f.write(issuer.public_bytes(serialization.Encoding.PEM))
         path.chmod(0o644)
 
     @classmethod
@@ -634,9 +635,9 @@ class Certgrinder:
         """
         cls.save_keypair(keypair, path)
         with path.open("ab") as f:
-            f.write(certificate.public_bytes(primitives.serialization.Encoding.PEM))
+            f.write(certificate.public_bytes(serialization.Encoding.PEM))
             for issuer in issuers:
-                f.write(issuer.public_bytes(primitives.serialization.Encoding.PEM))
+                f.write(issuer.public_bytes(serialization.Encoding.PEM))
         path.chmod(0o640)
 
     def get_certgrinderd_command(self, subcommand: list[str]) -> list[str]:
@@ -855,7 +856,7 @@ class Certgrinder:
             csr = self.generate_csr(self.keypair, self.domainset)
         self.save_csr(csr, self.csr_path)
         logger.debug(
-            f"Wrote {len(csr.public_bytes(primitives.serialization.Encoding.PEM))} bytes CSR to path {self.csr_path}"
+            f"Wrote {len(csr.public_bytes(serialization.Encoding.PEM))} bytes CSR to path {self.csr_path}"
         )
 
         # do we have stdout or do we run certgrinderd for real?
@@ -863,7 +864,7 @@ class Certgrinder:
         if not stdout:
             # get certificate
             stdout = self.run_certgrinderd(
-                stdin=csr.public_bytes(primitives.serialization.Encoding.PEM),
+                stdin=csr.public_bytes(serialization.Encoding.PEM),
                 command=["get", "certificate"],
             )
 
@@ -885,10 +886,10 @@ class Certgrinder:
 
         issuerlen = 0
         for issuer in issuers:
-            issuerlen += len(issuer.public_bytes(primitives.serialization.Encoding.PEM))
+            issuerlen += len(issuer.public_bytes(serialization.Encoding.PEM))
 
         logger.info(
-            f"Success! Got {len(certificate.public_bytes(primitives.serialization.Encoding.PEM))} "
+            f"Success! Got {len(certificate.public_bytes(serialization.Encoding.PEM))} "
             f"bytes certificate and {issuerlen} bytes representing {len(issuers)} issuer "
             "certificates from certgrinderd"
         )

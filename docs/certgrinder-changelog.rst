@@ -10,6 +10,15 @@ All notable changes to ``certgrinder`` will be documented in this file.
 This project adheres to `Semantic Versioning <http://semver.org/>`__.
 
 
+Unreleased
+----------
+
+Fixed
+~~~~~
+
+- Update import for `cryptography.hazmat.primitives.serialization` to be compatible with cryptograpy>49. Thanks @p-krupl in https://github.com/tykling/certgrinder/pull/1019
+
+
 v0.21.1 (1-jun-2026)
 --------------------
 
